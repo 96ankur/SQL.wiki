@@ -35,7 +35,7 @@
     END$$
     DELIMITER ;
 
-### Parameters with default value
+### Stored Procedure parameters with default value
 - ```sql
     DROP PROCEDURE IF EXISTS get_payments;
     
@@ -52,7 +52,7 @@
     END $$
     DELIMITER ;
 
-### Parameter Validation
+### Stored Procedure parameter Validation
 -   ```sql
     DROP PROCEDURE IF EXISTS get_payments;
     
@@ -74,5 +74,55 @@
     		i.payment_total = payment_amount,
             i.payment_date = payment_date
          WHERE i.invoice_id = invoice_id;    
+    END $$
+    DELIMITER ;
+
+### Stored Procedure output parameters
+-   ```sql
+    DROP PROCEDURE IF EXISTS get_unpaid_invoices_for_client;
+    
+    DELIMITER $$
+    CREATE PROCEDURE get_unpaid_invoices_for_client
+    (
+    	client_id INT,
+        OUT invoices_count INT,
+        OUT invoices_total DECIMAL(9,2)
+    )
+    BEGIN
+    	SELECT COUNT(*), SUM(invoice_total)
+        INTO invoices_count, invoices_total
+        FROM invoices i
+        WHERE i.client_id = client_id AND payment_total =0;
+    END $$
+    DELIMITER ;
+- Calling of stored procedure which return output parameters
+    ```sql
+    set @invoices_count = 0;
+    set @invoices_total = 0;
+    call sql_invoicing.get_unpaid_invoices_for_client(1, @invoices_count, @invoices_total);
+    select @invoices_count, @invoices_total;
+
+### Variables
+- User or session variable declaration
+    ```sql
+    set @invoices_count = 0;
+- Local variable
+    ```sql
+    DROP PROCEDURE IF EXISTS get_risk_factor;
+    
+    DELIMITER $$
+    CREATE PROCEDURE get_risk_factor()
+    BEGIN
+    	DECLARE risk_factor DECIMAL(9,2);   -- local variable declaration
+        DECLARE invoices_total DECIMAL(9,2);
+        DECLARE invoices_count INT;
+        
+    	SELECT COUNT(*), SUM(invoice_total)
+        INTO invoices_count, invoices_total
+        FROM invoices;
+        
+        SET risk_factor = invoices_total / invoices_count * 5;
+        
+        SELECT risk_fator;
     END $$
     DELIMITER ;
