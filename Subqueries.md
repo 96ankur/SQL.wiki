@@ -68,3 +68,78 @@
     		FROM employees
             WHERE office_id = e.office_id
     )
+### Exists operator
+- ```sql
+	SELECT client_id, name 
+	FROM clients
+	WHERE client_id IN (
+		SELECT DISTINCT client_id 
+	    FROM invoices
+	);
+
+- The above query should only be used when the result of the subquery is less.
+  But if the result of the subquery is very large then this query leads to 
+  performance issues. In that case we can use EXIXTS operator
+
+- ```sql
+	SELECT client_id, name 
+	From clients c
+	WHERE EXISTS (
+		SELECT client_id 
+	    FROM invoices
+	    WHERE client_id = c.client_id
+	);
+### Subquery in SELECT clause
+-   ```sql
+    SELECT client_id,
+	   name,
+       (SELECT SUM(invoice_total) 
+			FROM invoices
+			WHERE client_id = c.client_id)AS total_sales,
+       (SELECT AVG(invoice_total)FROM invoices) AS average,
+       (SELECT total_sales - average) AS difference
+    FROM clients c
+### Subquery in FROM clause
+- Useful only for simple queries.   
+    ```sql
+    SELECT * 
+    FROM (
+    SELECT client_id,
+    	   name,
+           (SELECT SUM(invoice_total) 
+    			FROM invoices
+    			WHERE client_id = c.client_id)AS total_sales,
+           (SELECT AVG(invoice_total)FROM invoices) AS average,
+            (SELECT total_sales - average) AS difference
+    FROM clients c
+    ) AS sales_summary   -- this alias is mandatory
+    WHERE total_sales IS NOT NULL
+### IFNULL and COALESCE function
+-   ```sql
+    SELECT CONCAT(first_name, last_name) AS customer,
+	   IFNULL(phone, "Unknown"),
+	   COALESCE(phone, "Unknown") -- it can take 3 parameters
+    FROM customers;
+### IF function
+-   ```sql
+    SELECT *,
+    	   IF(orders > 1, "Many times", "Once") AS frequency
+    FROM (
+    	SELECT product_id,
+    		   name,
+    		   COUNT(product_id) AS orders
+    	FROM order_items oi
+    	JOIN products p USING (product_id)
+    	GROUP BY product_id, name
+    ) AS product_data
+### CASE operator
+-   ```sql
+    SELECT CONCAT(first_name, last_name) AS customer,
+    	   points,
+           CASE
+    			WHEN points > 3000 THEN 'Gold'
+                WHEN points >= 2000 THEN 'Silver'
+                ELSE 'Bronze'
+    		END AS category
+    FROM sql_store.customers
+    ORDER BY points DESC
